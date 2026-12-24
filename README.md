@@ -1,0 +1,2 @@
+# gorev0
+projeler

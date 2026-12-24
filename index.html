@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="tr" translate="no">
+<meta name="google" content="notranslate">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hangisini Seçerdin?</title>
+<link rel="preload" as="image" href="./images/1.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#07070d;color:#fff;display:grid;place-items:center;min-height:100vh}
+#app{position:relative;width:100%;max-width:430px;height:100vh;height:100dvh;overflow:hidden;background:#000}
+@media(min-width:600px){#app{height:min(880px,94dvh);border-radius:46px}}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+#view{height:100%}
+header{position:absolute;z-index:5;inset:0 0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#0009;font-size:12px}
+header div{display:flex;align-items:center;gap:10px}header span:nth-child(2){flex:1;text-align:center}
+#mute{font-size:20px;width:36px;height:32px}
+#bar{height:3px;margin-top:6px;background:#fff3}#bar i{display:block;height:100%;background:#fff}
+
+/* Bölünmüş ekran: her yarı, ortak görselin kendi tarafını gösterir */
+#stage{display:flex;height:100%;animation:fade .6s both}
+.half{position:relative;flex:0 0 50%;min-width:0;overflow:hidden;transition:flex-basis .55s ease,filter .55s}
+.half svg{position:absolute;top:0;width:200%;height:100%;transform-origin:center;animation:kenBurns 16s ease-in-out infinite alternate}
+.b svg{animation-delay:-8s}
+.a svg{left:0}.b svg{left:-100%}
+.win{flex-basis:68%;filter:brightness(1.15)}.lose{flex-basis:32%;filter:brightness(.35) blur(4px)}
+.tag{position:absolute;top:90px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;padding:5px 10px;border-radius:20px;background:#000a}
+
+/* Cinemagraph katmanları */
+svg *{transform-box:fill-box;transform-origin:center}
+.fl{animation:flicker 1.8s steps(7) infinite;mix-blend-mode:screen}
+.tense{animation:pulse 1.3s ease-in-out infinite;mix-blend-mode:screen}
+.calm{animation:pulse 4.5s ease-in-out infinite;mix-blend-mode:screen}
+.ring{animation:ring 6s ease-out infinite;opacity:0}
+.smoke{animation:rise 4.5s linear infinite;opacity:0}
+.dust{animation:float 8s ease-in-out infinite alternate}
+.d1{animation-delay:-1.5s}.d2{animation-delay:-3s}.d3{animation-delay:-4.5s}
+
+/* Ses dalgası */
+#wave{position:absolute;z-index:4;left:50%;bottom:calc(52px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;align-items:center;height:34px;padding:0 16px;border-radius:30px;background:#0008}
+#wave i{width:3px;height:22px;border-radius:2px;background:#fff;animation:wave .8s ease-in-out infinite alternate}
+
+#start,#end{height:100%;overflow-y:auto;padding:40px 24px}
+#start{display:flex;flex-direction:column;justify-content:flex-end;gap:14px;background:linear-gradient(90deg,#141c3d,#6e3b12)}
+h1{font-size:28px;line-height:1.25}h2{font-size:16px;margin:30px 0 8px}
+.btn{width:100%;padding:16px;border-radius:14px;font-weight:800;background:#fff;color:#111;margin-top:10px}
+.btn.alt{background:#fff2;color:#fff}
+.tA{background:radial-gradient(circle at 80% 0,#35277d,#05060f 65%)}
+.tB{background:radial-gradient(circle at 20% 0,#a8601a,#1c0e08 65%)}
+.tM{background:linear-gradient(165deg,#1b1a55,#2a1830 50%,#6e3b12)}
+.ratio{display:flex;height:16px;border-radius:9px;overflow:hidden;margin:24px 0 8px}
+.ratio i{width:0;transition:width 1.2s ease}
+.row{display:flex;justify-content:space-between;font-size:13px}
+input{width:100%;height:36px;accent-color:#ffb347}
+
+/* Sonuç ekranı */
+:root{--ekran:#e8502e;--dunya:#2b8fe0}
+#end{padding-bottom:110px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.boxes{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:22px 0 12px}
+.boxes button{height:46px;border-radius:7px;font-size:12px;font-weight:800}
+.boxes .on{box-shadow:0 0 0 2px #fff;transform:translateY(-4px)}
+#line{min-height:40px;font-size:13px}
+.closing{margin:-12px 0 24px;line-height:1.5}
+.mirror{margin:18px 0 26px;font-size:18px;font-weight:800;line-height:1.45}
+
+.pills{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.pill{padding:14px 18px;border-radius:40px;border:2px solid;text-align:center;font-size:21px;font-weight:800;background:#000a}
+.pill.ekran{color:#ff8a3d;border-color:#ff5a2e;box-shadow:0 0 18px #ff5a2e99}
+.pill.dunya{color:#4ff0d8;border-color:#1fd6c1;box-shadow:0 0 18px #1fd6c199}
+
+.half{border:none;outline:none;z-index:1;transition:flex-basis .55s ease,transform .5s cubic-bezier(.22,1,.36,1),filter .5s ease}
+.half:focus-visible{outline:none;filter:brightness(1.25)}
+.peek{transform:scale(1.05);z-index:2;filter:brightness(1.08)}
+.dim{transform:scale(.96);filter:brightness(.55) blur(1px)}
+#pick{position:absolute;z-index:6;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;padding:12px 20px;border-radius:30px;background:#000b;font-size:14px;font-weight:800;opacity:0;pointer-events:none}
+#pick.show{opacity:1;animation:hint 1.6s ease-in-out infinite}
+@keyframes hint{50%{transform:translateX(-50%) scale(1.06)}}
+#unlock{position:absolute;z-index:6;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;padding:12px 22px;border-radius:30px;background:#000b;border:1px solid #fff6;font-weight:800}
+
+@keyframes fade{from{opacity:0}}
+@keyframes kenBurns{from{transform:scale(1)}to{transform:scale(1.025)}}
+@keyframes flicker{0%,100%{opacity:.35}30%{opacity:.8}60%{opacity:.2}80%{opacity:.6}}
+@keyframes pulse{0%,100%{opacity:.25;transform:scale(.94)}50%{opacity:.75;transform:scale(1.08)}}
+@keyframes ring{15%{opacity:.5}to{opacity:0;transform:scale(1.5)}}
+@keyframes rise{20%{opacity:.55}to{opacity:0;transform:translateY(-180px)}}
+@keyframes float{to{transform:translate(45px,-130px)}}
+@keyframes wave{from{transform:scaleY(.15)}}
+#end.swap{animation:swap .55s ease both}
+@keyframes swap{from{opacity:0;transform:scale(.96)}}
+@keyframes fadeOnly{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  .half svg,#pick.show{animation:none}
+  .half{transition:filter .5s ease,opacity .5s ease}
+  .peek,.dim{transform:none}
+  #end.swap{animation:fadeOnly .5s ease both}
+}
+/* Zıpır yüzde kutuları ve renkli alan rozetleri */
+.pill.ekran{background:linear-gradient(135deg,#ff2d95,#ff8a00);color:#16000c;border-color:#fff;box-shadow:0 0 22px #ff2d95aa}
+.pill.dunya{background:linear-gradient(135deg,#d4ff00,#00e5c7);color:#04201b;border-color:#fff;box-shadow:0 0 22px #00e5c7aa}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{padding:5px 13px;border-radius:20px;background:var(--c);color:#111;font-size:15px}
+/* Yüksek kontrastlı rozet, final cümlesi ve buton */
+#pick{background:#ffe500;color:#111;border:2px solid #111;box-shadow:0 0 0 3px #fff,0 0 26px #ffe500;font-size:15px}
+.final{margin:0 0 24px;padding:14px 16px;border-radius:14px;background:#000a;font-size:18px;font-weight:800;line-height:1.45;text-align:center}
+.final.a{color:#ff8ad8}.final.b{color:#8dff9e}
+#btnRestart{background:#07131a;color:#3ff5d0;border:2px solid #3ff5d0;box-shadow:0 0 22px #3ff5d088,0 8px 18px #000a;font-size:17px}
+#go{position:absolute;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 58px;border-radius:40px;background:#ffe500;color:#111;font-size:22px;font-weight:800;box-shadow:0 0 0 3px #fff,0 8px 30px #000c}
+.summary{display:flex;align-items:center;gap:14px;margin-top:20px;padding:16px;border-radius:18px;background:#032a24;border:2px solid #2ff0c0;box-shadow:0 8px 24px #000a,0 0 18px #2ff0c066}
+.summary p{font-size:19px;font-weight:800;line-height:1.35;color:#c9fff0}
+.count{flex:none;padding:10px 12px;border-radius:14px;background:#2ff0c0;color:#032a24;font-size:24px;font-weight:800}
+.quote{margin:26px 0 8px;text-align:center;font-size:19px;font-weight:800;line-height:1.45;color:#ffe066;text-shadow:0 2px 10px #000}
+#cc{font-size:12px;font-weight:800;padding:4px 7px;border-radius:6px;border:2px solid #fff}
+#cc[aria-pressed="true"]{background:#fff;color:#111}
+#subs{position:absolute;z-index:9;left:12px;right:12px;bottom:calc(20px + env(safe-area-inset-bottom));padding:12px 14px;border-radius:12px;background:#000c;color:#fff;font-size:16px;font-weight:800;line-height:1.4;text-align:center;pointer-events:none}
+#wave{bottom:calc(100px + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+/* SAHNELER
+   L / R: beynin merkezi [x, y, yarıçap]; face: ekran ışığı; glow: sağdaki ışık kaynağı.
+   Koordinatlar 1449×2576 görsele göredir. */
+const scenes = [
+ {time:'16:45',title:'Eve dönüş yolu',img:'./images/1.jpg',L:[372,610,230],R:[1093,610,230],face:[350,1200],glow:[1400,350],tag:'kulaklık',
+  a:'Ses var; dünya yok.',b:'Gökyüzü, ağaçlar ve ben.'},
+ {time:'18:30',title:'Aile sofrası',img:'./images/2.jpg',L:[332,1010,190],R:[1113,870,190],face:[310,1320],glow:[960,250],tag:'aile',
+  a:'Ayrı masa, ayrı dünya.',b:'Ailemle göz göze.'},
+ {time:'19:15',title:'Ev işi ve sorumluluk',img:'./images/3.jpg',L:[372,610,230],R:[1093,610,230],face:[455,1360],glow:[1310,1050],tag:'ev işi',
+  a:'Kaydır, kaydır… Bitmiyor.',b:'Ufak yardım, koca huzur.'},
+ {time:'17:15',title:'Parkta kardeşle',img:'./images/4.jpg',L:[372,610,230],R:[1093,610,230],face:[480,1100],glow:[1350,250],tag:'kardeş',
+  a:'O kaydırakta, ben ekranda.',b:'Bir el sallayış, her şey.'},
+ {time:'17:45',title:'Arkadaşlarla futbol',img:'./images/5.jpg',L:[372,610,230],R:[1093,610,230],face:[440,1400],glow:[1420,950],tag:'arkadaşlar',
+  a:'Ekran açık, arkadaş kapalı.',b:'Omuz omuza, tam sahada.'},
+ {time:'16:30',title:'Sokak hayvanıyla bağ',img:'./images/6.jpg',L:[372,610,230],R:[1093,610,230],face:[420,1320],glow:[1150,400],tag:'kedi',
+  a:'Ayağının dibini görmedi.',b:'Bir dokunuş, iki nefes.'},
+ {time:'16:15',title:'Yaşlılara yardım',img:'./images/7.jpg',L:[372,610,230],R:[1093,610,230],face:[530,900],glow:[790,380],tag:'yaşlılar',
+  a:'Kalabalıkta kör.',b:'Bir omuz, güvenle karşıya.'},
+ {time:'18:00',title:'Doğayı fark etmek',img:'./images/8.jpg',L:[372,610,230],R:[1093,610,230],face:[420,1890],glow:[760,1150],tag:'doğa',
+  a:'Manzara sönük, ekran parlak.',b:'Ağaç, rüzgâr ve güneş tam burada.'},
+ {time:'21:00',title:'Kitap okumak',img:'./images/9.jpg',L:[372,700,230],R:[1090,700,230],face:[345,1350],glow:[1270,1090],steam:[1065,1990],tag:'kitap',
+  a:'Sahte akış, gerçek yorgunluk.',b:'Gerçek sayfa, açık zihin.'},
+ {time:'23:15',title:'Uyku ve dinlenme',img:'./images/10.jpg',L:[388,960,180],R:[1222,1210,170],face:[370,1230],glow:[850,450],tag:'uyku',
+  a:'Uykusuz bir sabah daha.',b:'Erken uyku, açık zihin.'},
+ {time:'Yarın',title:'Hayalindeki meslek',tag:'gelecek',img:'./images/11.jpg',final:true,face:[370,1220],glow:[1400,800],
+  a:'Kaydırmaya devam et; hayalin başkalarının ekranında kalsın.',b:'Çizmeye başla; hayalindeki mesleği kendi elinle kur.'}
+];
+const SILENT_MS = 3500;  // ses yoksa bekleme süresi
+const CAP_MS = 4000;     // ses başladıktan sonra en fazla bekleme
+
+const app = document.getElementById('app');
+let step = 0, choices = [], muted = false;
+let audio = null, utter = null, timer = 0, run = 0;
+
+/* ---------- Görsel + hareket katmanları ---------- */
+const dot = (x,y,r,fill,cls) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" class="${cls}"/>`;
+const steam = (x,y,c) => ['','d1','d2','d3'].map((d,i) =>
+  `<path d="M${x-75+i*48} ${y}q-45-55 0-110t0-110" fill="none" stroke="${c}" stroke-width="13" stroke-linecap="round" class="smoke ${d}" style="filter:blur(5px)"/>`).join('');
+
+function art(s, side){
+  let fx = '';
+  if (s.final) {
+    fx = side === 'a' ? dot(...s.face,170,'url(#cold)','fl')
+       : dot(...s.glow,420,'url(#sun)','calm') + [[900,1500,9],[1330,1350,12],[820,900,8],[1200,1900,10]]
+           .map(([px,py,pr],i) => dot(px,py,pr,'#ffe7b899','dust d'+i%4)).join('');
+  } else if (side === 'a') {
+    const [x,y,r] = s.L;
+    fx = dot(x,y,r*1.3,'url(#hot)','tense') + steam(x,y-r*.6,'#ffd2c0')
+       + dot(...s.face,150,'url(#cold)','fl');
+  } else {
+    const [x,y,r] = s.R;
+    fx = dot(x,y,r*1.3,'url(#blue)','calm')
+       + ['','d2'].map(d => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#8fdcff" stroke-width="4" class="ring ${d}"/>`).join('')
+       + dot(...s.glow,420,'url(#sun)','calm d2')
+       + [[800,1500,9],[950,400,16],[1330,1700,12],[1150,2100,8],[860,950,11],[1390,800,14],[1050,1250,7]]
+           .map(([px,py,pr],i) => dot(px,py,pr,'#ffe7b899','dust d'+i%4)).join('')
+       + (s.steam ? steam(...s.steam,'#fff') : '');
+  }
+  const grad = (id,c) => `<radialGradient id="${id}${side}"><stop stop-color="${c}" stop-opacity=".75"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
+  return `<svg viewBox="0 0 1449 2576" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>${grad('hot','#ff5a1f')}${grad('cold','#8fbfff')}${grad('blue','#3fc4ff')}${grad('sun','#ffc766')}</defs>
+    <image href="${assetCache.get(s.img) || s.img}" data-key="${s.img}" width="1449" height="2576"/>${fx.replace(/url\(#(\w+)\)/g,'url(#$1'+side+')')}</svg>`;
+}
+
+/* ---------- Akış ---------- */
+const GAP_MS = 420;
+const player = new Audio();   // tek Audio nesnesi: mobilde açılan izin korunur
+let started = false, sequenceId = 0, isSelectionLocked = true, returnToResultsAfterPick = false, blocked = false, gap = 0, next = 0;
+
+/* ---------- Fon müziği ve otomatik kısma (ducking) ---------- */
+const FON_LEVEL = .22, DUCK_LEVEL = .07;
+
+/* ---------- Tek yol çözümleyici (GitHub Pages büyük/küçük harfe duyarlıdır) ---------- */
+const assetCache = new Map();   // anahtar -> geçerli URL, ya da null (dosya yok)
+function resolveAssetUrl(key, candidates, load, missing = () => {}){
+  if (assetCache.has(key)) {
+    const url = assetCache.get(key);
+    return url ? load(url, () => {}, missing) : missing();
+  }
+  const attempt = k => {
+    if (k >= candidates.length) {
+      assetCache.set(key, null);
+      console.warn(`Dosya bulunamadı, atlanıyor: ${candidates[0]}`);
+      return missing();
+    }
+    let failed = false;
+    load(candidates[k], () => assetCache.set(key, candidates[k]),
+      () => { if (!failed) { failed = true; attempt(k + 1); } });
+  };
+  attempt(0);
+}
+/* İlk aday her zaman kanonik yoldur: ./Seslendirmeler/... */
+const AUDIO_DIRS = ['./Seslendirmeler/', './seslendirmeler/', './Sslendirmeler/'];
+const audioCandidates = names => AUDIO_DIRS.flatMap(dir => names.map(n => dir + n));
+const imageCandidates = src => [src, src.replace('.jpg','.jpeg'), src.replace('.jpg','.JPG'), src.replace('/images/','/Images/')];
+/* Yalnızca gerçek "dosya yok / okunamıyor" hatasında sıradaki adaya geçilir */
+const isLoadError = err => err?.name === 'NotSupportedError';
+function loadImage(i){
+  const key = scenes[i].img;
+  const apply = url => app.querySelectorAll(`image[data-key="${key}"]`).forEach(el => el.setAttribute('href', url));
+  resolveAssetUrl(key, imageCandidates(key), (url, ok, fail) => {
+    const probe = new Image();
+    probe.onload = () => { ok(); apply(url); };
+    probe.onerror = fail;
+    probe.src = url;
+  });
+}
+const fon = new Audio();          // yol startFon() içinde çözülür
+fon.loop = true;
+let ctx = null, gain = null, ramp = 0;
+function startFon(){
+  if (!ctx && typeof location !== 'undefined' && location.protocol.startsWith('http') && window.AudioContext) {
+    /* Sunucudan açıldığında Web Audio kullanılır (iPhone ses düzeyini yalnızca böyle uygular) */
+    ctx = new AudioContext(); gain = ctx.createGain(); gain.gain.value = FON_LEVEL;
+    ctx.createMediaElementSource(fon).connect(gain).connect(ctx.destination);
+  }
+  ctx?.resume();
+  if (!gain) fon.volume = FON_LEVEL;
+  fon.muted = muted;
+  resolveAssetUrl('fon', audioCandidates(['fon.mp3']), (url, ok, fail) => {
+    if (fon.getAttribute?.('src') !== url) fon.src = url;
+    fon.onplaying = ok;
+    fon.onerror = fail;
+    fon.play()?.catch(err => { if (isLoadError(err)) fail(); });
+  });
+}
+function duck(on){
+  const to = on ? DUCK_LEVEL : FON_LEVEL, ms = on ? 150 : 500;
+  if (gain) {
+    const t = ctx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(to, t + ms/1000);
+    return;
+  }
+  clearInterval(ramp);
+  const from = fon.volume ?? FON_LEVEL, t0 = Date.now();
+  ramp = setInterval(() => {
+    const k = Math.min(1, (Date.now() - t0) / ms);
+    fon.volume = from + (to - from) * k;
+    if (k === 1) clearInterval(ramp);
+  }, 25);
+}
+
+/* Sahne s (1-10): sol = 2s-1, sağ = 2s. Her ses için sırayla denenecek dosyalar */
+const audioMap = scenes.map((_, i) => {
+  const files = n => audioCandidates([...new Set([`${n}.mp3`, `${String(n).padStart(2,'0')}.mp3`, `${n}.wav`, `${String(n).padStart(2,'0')}.wav`])]);
+  return { a: files(2*i + 1), b: files(2*i + 2) };
+});
+const TTS_BACKUP = false;   // true: ses dosyası yoksa tarayıcı sesi okur
+
+function render(){
+  cancel();
+  const s = scenes[step];
+  const half = side => `<button class="half ${side}" data-s="${side}" aria-label="${side==='a'?'Sol: ekran yolu':'Sağ: gerçek dünya yolu'}">${art(s,side)}</button>`;
+  app.innerHTML = `<div id="view"><header><div><span>${s.time}</span><span>${s.title}</span><span>${step+1}/11</span>
+    <button id="cc">CC</button><button id="mute"></button></div><div id="bar"><i style="width:${(step+1)*100/11}%"></i></div></header>
+    <div id="stage">${half('a')}${half('b')}</div></div><div id="pick" role="status"></div>`;
+  drawMute();
+  document.getElementById('mute').onclick = toggleMute;
+  app.querySelectorAll('.half').forEach(h => h.onclick = () => choose(h.dataset.s));
+  loadImage(step);
+  if (scenes[step+1]) loadImage(step+1);   // sonrakini önceden çöz
+  if (started) return sequence();
+  app.insertAdjacentHTML('beforeend','<button id="go">Başla</button>');
+  document.getElementById('go').onclick = e => {
+    e.currentTarget.remove(); started = true; startFon(); sequence();
+  };
+}
+
+function cancel(){
+  sequenceId++; run++;
+  clearTimeout(gap); clearTimeout(next);
+  stopSound(); showWave(false);
+}
+function stopSound(){
+  clearTimeout(timer); clearTimeout(capTimer);
+  setCaption('');
+  duck(false);
+  if (audio) { audio.onplaying = audio.onended = audio.onerror = null; audio.pause(); audio.currentTime = 0; audio = null; }
+  if (utter) { utter.onstart = utter.onend = utter.onerror = null; utter = null; }
+  window.speechSynthesis?.cancel();
+}
+
+function pill(text){
+  const el = document.getElementById('pick');
+  if (!el) return;
+  el.textContent = text; el.classList.toggle('show', !!text);
+}
+function spotlight(side){
+  app.querySelectorAll('.half').forEach(h => {
+    h.classList.toggle('peek', h.dataset.s === side);
+    h.classList.toggle('dim', !!side && h.dataset.s !== side);
+  });
+}
+
+/* Tarayıcı sesi engellediyse: bekle, ilk dokunuşta hemen başlat */
+function onBlocked(){
+  if (!document.getElementById('stage')) return;
+  cancel(); spotlight(null); blocked = true;
+  pill('Ses için dokun');
+}
+function unlock(e){
+  if (!blocked || ['mute','cc'].includes(e.target.id)) return;
+  blocked = false; sequence();
+}
+addEventListener('pointerup', unlock);
+addEventListener('keydown', unlock);
+
+/* ---------- Altyazı (CC) ---------- */
+/* Ses numarası (1-22) → metin. Kayıtlar farklıysa burada değiştirin: subtitleMap[5] = '...' */
+const subtitleMap = Object.fromEntries(scenes.flatMap((s,i) => [[2*i+1, s.a], [2*i+2, s.b]]));
+let ccOn = true, caption = '', capTimer = 0;
+function setCaption(text){ caption = text; drawCaption(); }
+function drawCaption(){
+  document.getElementById('subs')?.remove();
+  if (ccOn && caption) app.insertAdjacentHTML('beforeend', `<div id="subs" aria-live="polite">${caption}</div>`);
+}
+function drawCC(){
+  const b = document.getElementById('cc');
+  b.setAttribute('aria-pressed', ccOn);
+  b.setAttribute('aria-label', ccOn ? 'Altyazıyı kapat' : 'Altyazıyı aç');
+  b.onclick = () => { ccOn = !ccOn; drawCC(); drawCaption(); };
+}
+
+/* ---------- Ses: dosyalar; hiçbiri yoksa acil yedek TTS ---------- */
+function playLine(i, side, onStart, onDone){
+  stopSound();
+  const me = ++run;
+  setCaption(subtitleMap[2*i + (side === 'a' ? 1 : 2)]);
+  if (muted) { capTimer = setTimeout(() => { if (me === run) setCaption(''); }, 3500); return me; }
+  const start = () => { if (me === run) { duck(true); showWave(true); onStart?.(); } };
+  const end = () => { if (me === run) { duck(false); showWave(false); setCaption(''); onDone?.(); } };
+  const emergency = () => {
+    if (me !== run || !window.speechSynthesis) return;
+    utter = new SpeechSynthesisUtterance(scenes[i][side]);
+    utter.lang = 'tr-TR'; utter.rate = .94;
+    utter.onstart = start; utter.onend = end;
+    utter.onerror = e => e.error === 'not-allowed' ? onBlocked() : end();
+    speechSynthesis.speak(utter);
+  };
+  const load = (url, ok, fail) => {
+    if (me !== run) return;                       // eski istek: önbelleğe yazma
+    audio = player;
+    audio.onplaying = () => { ok(); start(); };
+    audio.onended = end;
+    audio.onerror = () => { if (me === run) fail(); };
+    audio.src = url;
+    audio.play().catch(err => {
+      if (me !== run) return;
+      if (err?.name === 'NotAllowedError') return onBlocked();
+      if (isLoadError(err)) fail();
+    });
+  };
+  const missing = () => {                         // sessizce atla, akış sürsün
+    if (me !== run) return;
+    if (TTS_BACKUP) return emergency();
+    capTimer = setTimeout(() => { if (me === run) setCaption(''); }, 3500);
+  };
+  resolveAssetUrl(`ses:${2*i + (side === 'a' ? 1 : 2)}`, audioMap[i][side], load, missing);
+  return me;
+}
+
+function line(side, done){
+  let me, finished = false;
+  const finish = () => {
+    if (finished || me !== run) return;
+    finished = true; stopSound(); showWave(false); done();
+  };
+  const wait = ms => { clearTimeout(timer); timer = setTimeout(finish, ms); };
+  me = playLine(step, side, () => wait(8000), finish);
+  wait(muted ? 3000 : 4000);       // ses hiç başlamazsa akış takılmasın
+}
+function sequence(){
+  cancel();
+  const id = sequenceId;
+  isSelectionLocked = true; pill('');
+  spotlight('a');
+  line('a', () => {
+    spotlight(null);
+    gap = setTimeout(() => {
+      if (id !== sequenceId) return;
+      spotlight('b');
+      line('b', () => { spotlight(null); isSelectionLocked = false; pill('Seçimini Yap, Birine Dokun'); });
+    }, GAP_MS);
+  });
+}
+
+function choose(side){
+  if (isSelectionLocked) return;
+  isSelectionLocked = true;
+  cancel(); spotlight(null); pill('');
+  app.querySelectorAll('.half').forEach(h => { h.disabled = true; h.classList.add(h.dataset.s === side ? 'win' : 'lose'); });
+  choices[step] = side;
+  next = setTimeout(() => returnToResultsAfterPick ? backToResults() : forward(), 1000);
+}
+function forward(){ ++step < scenes.length ? render() : result(); }
+function backToResults(){ returnToResultsAfterPick = false; result(); }
+
+function showWave(on){
+  document.getElementById('wave')?.remove();
+  if (on) app.insertAdjacentHTML('beforeend', `<div id="wave" role="img" aria-label="Ses çalıyor">${
+    Array.from({length:14}, (_,i) => `<i style="animation-delay:-${(i*.37)%.8}s"></i>`).join('')}</div>`);
+}
+function drawMute(){
+  drawCC();
+  const b = document.getElementById('mute');
+  b.textContent = muted ? '🔇' : '🔊';
+  b.setAttribute('aria-label', muted ? 'Sesi aç' : 'Sesi kapat');
+}
+function toggleMute(){
+  muted = !muted; drawMute(); blocked = false;
+  fon.muted = muted; if (!muted && started) fon.play()?.catch(() => {});
+  if (!started) return;
+  if (document.getElementById('stage') && isSelectionLocked && !app.querySelector('.win')) sequence();
+  else { run++; stopSound(); showWave(false); }
+}
+
+const USE_TIME_BAND = false;   // sonuçta saat dilimi notu (isteğe bağlı)
+function timeBandNote(list){
+  const count = {};
+  list.forEach((p,i) => { if (p === 'a') { const hr = scenes[i].time.slice(0,2); count[hr] = (count[hr]||0)+1; } });
+  const top = Object.entries(count).sort((x,y) => y[1]-x[1])[0];
+  return top ? `<p>Ekran en çok ${top[0]}:00–${top[0]}:59 arasında öne çıktı.</p>` : '';
+}
+
+/* ---------- Sonuç: ayna ekranı ---------- */
+const TAG_COLORS = ['#ffd60a','#ff5d8f','#ff9f1c','#7cf000','#00e5ff','#c77dff','#ff6b5e','#2ee6a6','#8aa8ff','#f8f32b'];
+const QUOTES = [
+  'İlk çizgiyi bugün at; kendi yolunu kuracak güç sende.',
+  'Ekranı kapat, kendi hikâyeni yazmaya başla.',
+  'Hayalindeki meslek bir adımla başlar; ilk taslağı sen çiz.',
+  'Her düzeltme, gerçek dünyaya bir adım daha.',
+  'Her an yeniden seçebilirsin; gerçek dünya seni bekliyor.'
+];
+let lastQuoteIndex = -1;
+function nextQuote(){           // bir öncekiyle aynı cümle gelmez
+  let k;
+  do k = Math.floor(Math.random() * QUOTES.length); while (k === lastQuoteIndex);
+  return QUOTES[lastQuoteIndex = k];
+}
+const SUFFIX = ['ında','inde','sinde','ünde','ünde','inde','sında','sinde','inde','unda','unda'];
+function result(){
+  cancel();
+  const view = choices.slice(0,10);
+  stopSound(); showWave(false);
+  const n = view.filter(p => p === 'a').length, m = 10 - n;
+  const theme = n > 5 ? 'tA' : n < 5 ? 'tB' : 'tM';
+  const tags = scenes.slice(0,10).map((s,i) => view[i] === 'a' ? `<span class="chip" style="--c:${TAG_COLORS[i]}">${s.tag}</span>` : '').join(' ');
+  const mirror = n ? `En çok şu anlarda ekran ağır bastı: <span class="chips">${tags}</span>`
+                   : '10 senaryonun tamamında gerçek dünya ağır bastı.';
+  app.innerHTML = `<section id="end" class="${theme}">
+    <div class="top"><h1>Senin izlerin</h1><button id="cc">CC</button><button id="mute"></button></div>
+    <div class="summary"><span class="count">${m}/10</span>
+      <p>10 senaryonun ${m}'${SUFFIX[m]} gerçek dünya ağır bastı</p></div>
+    <div class="ratio" aria-hidden="true"><i data-w="${n*10}" style="background:var(--ekran)"></i><i data-w="${m*10}" style="background:var(--dunya)"></i></div>
+    <div class="pills"><p class="pill ekran">Ekranda (%${n*10})</p><p class="pill dunya">Gerçek Dünyada (%${m*10})</p></div>
+    <div class="boxes">${view.map((p,i) => `<button style="background:var(--${p==='a'?'ekran':'dunya'})" data-i="${i}" aria-label="${i+1}. ${scenes[i].title}: ${p==='a'?'Ekran':'Gerçek Dünya'}">${i+1}</button>`).join('')}</div>
+    <p id="line" aria-live="polite">Mavi kutu: o anı duy. Kırmızı kutu: sahneye dön, yeniden seç.</p>
+    <p class="mirror">${mirror}</p>${USE_TIME_BAND ? timeBandNote(view) : ''}
+    <p class="quote">${nextQuote()}</p>
+    <button class="btn" id="btnRestart">Başa Dön</button></section>`;
+  requestAnimationFrame(() => requestAnimationFrame(() =>
+    app.querySelectorAll('.ratio i').forEach(i => i.style.width = i.dataset.w + '%')));
+  drawMute();
+  document.getElementById('mute').onclick = toggleMute;
+  app.querySelectorAll('.boxes button').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, side = view[i];
+    if (side === 'a') { returnToResultsAfterPick = true; step = i; render(); return; }
+    app.querySelector('.boxes .on')?.classList.remove('on');
+    b.classList.add('on');
+    document.getElementById('line').textContent = `${scenes[i].title}: ${scenes[i][side]}`;
+    showWave(false);
+    playLine(i, side);
+  });
+  document.getElementById('btnRestart').onclick = restart;
+}
+function restart(){
+  cancel();                              // zamanlayıcılar, sesler, altyazı
+  started = false; blocked = false; isSelectionLocked = true;
+  returnToResultsAfterPick = false; step = 0; choices = [];
+  fon.pause(); fon.currentTime = 0;
+  render();                              // 1. sahne + "Başla"; otomatik başlamaz
+}
+
+render();   // 1. sahne + Başla; ses butona basılınca başlar
+</script>
+</body>
+</html>
